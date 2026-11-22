@@ -6,6 +6,7 @@
 #include <Wire.h>
 #include <SD.h>
 #include <time.h>
+#include <WiFi.h>
 #include "app.h"
 #include "swr_core/slow_pwm.h"
 #include "swr_core/mass_tracker.h"
@@ -263,6 +264,7 @@ static void handleCommand(String line) {
                   stateName(s.state), faultName(s.fault), s.hotMean, s.spHot, s.coldMean, s.spCold,
                   s.expActive ? s.expId : "-", wifiUp(), timeOk(), gSdOk);
     Serial.printf("masses: feed=%.3f dist=%.3f conc=%.3f kg\n", s.kgFeed, s.kgDist, s.kgConc);
+    if (wifiUp()) Serial.printf("web: http://%s/  (http://swr-stand.local/)\n", WiFi.localIP().toString().c_str());
   }
   else Serial.println("команди: start [id] | stop | reset | hot T | cold T | feed г/хв | feedpct % | tare feed|dist|conc | status (решта — у веб-інтерфейсі)");
 }
