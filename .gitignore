@@ -1,3 +1,5 @@
 include/secrets.h
 .pio/
 *.log
+__pycache__/
+*.pyc
