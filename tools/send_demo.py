@@ -74,7 +74,7 @@ class Sim:
         f.update({"e_heater_kwh": self.e_heater, "e_dc_kwh": self.e_dc, "e_total_kwh": e_tot})
         if self.dist > 1e-6:
             f["spec_kwh_per_kg"] = e_tot / self.dist
-        f.update({"refill_events": 0.0, "state": 1.0, "fault": 0.0})
+        f.update({"refill_events": 0.0, "elapsed_s": self.t, "state": 1.0, "fault": 0.0})
         return f
 
 def line(exp, cassette, water, fields, ts_s):

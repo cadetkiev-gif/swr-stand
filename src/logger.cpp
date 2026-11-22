@@ -6,7 +6,7 @@
 using namespace swr;
 
 static void csvHeader(File& f) {
-  f.print("time,uptime_s,exp,state,fault");
+  f.print("time,uptime_s,exp,state,fault,elapsed_s");
   for (int i = 0; i < NCH; ++i) f.printf(",%s_avg,%s_min,%s_max", CH_NAME[i], CH_NAME[i], CH_NAME[i]);
   f.println(",feed_used_kg,dist_kg,conc_kg,evap_frac,cf,mass_bal_kg,e_heater_kwh,e_dc_kwh,e_total_kwh,spec_kwh_per_kg,refill_events");
 }
@@ -25,7 +25,7 @@ static void writeCsv(const LogRecord& r) {
     time_t t = (time_t)r.epoch; struct tm tmv; gmtime_r(&t, &tmv);
     char buf[24]; strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tmv); f.print(buf);
   }
-  f.printf(",%lu,%s,%s,%s", (unsigned long)r.uptimeS, r.expId, stateName(r.state), faultName(r.fault));
+  f.printf(",%lu,%s,%s,%s,%lu", (unsigned long)r.uptimeS, r.expId, stateName(r.state), faultName(r.fault), (unsigned long)r.expElapsedS);
   for (int i = 0; i < NCH; ++i) { putF(f, r.avg[i]); putF(f, r.mn[i]); putF(f, r.mx[i]); }
   putF(f, r.m.feedUsed); putF(f, r.m.dist); putF(f, r.m.conc); putF(f, r.m.evapFraction, 4); putF(f, r.m.cf, 3);
   putF(f, r.m.massBalance); putF(f, r.eHeater, 4); putF(f, r.eDc, 5); putF(f, r.eTot, 4); putF(f, r.m.specificEnergy, 4);
@@ -45,7 +45,7 @@ static std::string buildLine(const LogRecord& r) {
     .field("evap_frac", r.m.evapFraction).field("cf", r.m.cf).field("mass_bal_kg", r.m.massBalance)
     .field("e_heater_kwh", r.eHeater).field("e_dc_kwh", r.eDc).field("e_total_kwh", r.eTot)
     .field("spec_kwh_per_kg", r.m.specificEnergy).field("refill_events", (float)r.refill)
-    .field("state", (float)static_cast<int>(r.state)).field("fault", (float)static_cast<int>(r.fault));
+    .field("elapsed_s", (float)r.expElapsedS).field("state", (float)static_cast<int>(r.state)).field("fault", (float)static_cast<int>(r.fault));
   return lp.str(r.epoch);
 }
 
@@ -56,8 +56,8 @@ static void taskLogger(void*) {
       writeCsv(r);
       std::string line = buildLine(r);
       if (!line.empty()) cloudEnqueue(line);
-      Serial.printf("[log] %s %s hot=%.1f cold=%.1f feed_used=%.3f dist=%.3f conc=%.3f CF=%.2f E=%.3f kWh\n",
-                    r.expId, stateName(r.state), r.avg[T_HOT1], r.avg[T_COLD1], r.m.feedUsed, r.m.dist, r.m.conc, r.m.cf, r.eTot);
+      Serial.printf("[log] %s +%lus %s hot=%.1f cold=%.1f feed_used=%.3f dist=%.3f conc=%.3f CF=%.2f E=%.3f kWh\n",
+                    r.expId, (unsigned long)r.expElapsedS, stateName(r.state), r.avg[T_HOT1], r.avg[T_COLD1], r.m.feedUsed, r.m.dist, r.m.conc, r.m.cf, r.eTot);
     }
   }
 }

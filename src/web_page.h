@@ -56,12 +56,13 @@ a{color:var(--acc)}
 <script>
 const $=id=>document.getElementById(id);let inited=false;
 const f=(v,d=2)=>v==null?'—':Number(v).toFixed(d);
+const hms=t=>{t=Math.max(0,Math.floor(t));const p=n=>String(n).padStart(2,'0');return p(Math.floor(t/3600))+':'+p(Math.floor(t%3600/60))+':'+p(t%60)};
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',3500)}
 async function post(url,obj){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(obj||{})});const t=await r.text();toast(t||(r.ok?'ОК':'Помилка '+r.status));return r.ok}
 const row=(a,b,c)=>`<tr><td>${a}</td><td class="n">${b}</td><td>${c||''}</td></tr>`;
 function render(s){
  const st=$('state');st.textContent=s.state+(s.fault!='none'?': '+s.fault:'');st.className='badge '+(s.state=='fault'?'bad':s.state=='run'?'ok':s.state=='cooldown'?'warn':'');
- $('exp').textContent=s.exp.active?('● '+s.exp.id):'';
+ $('exp').textContent=s.exp.active?('● '+s.exp.id+'  ⏱ '+hms(s.exp.elapsed)):(s.exp.elapsed>0?('⏱ '+hms(s.exp.elapsed)+' (завершено)'):'');
  $('net').textContent=`Wi-Fi ${s.net.wifi?s.net.ip+' ('+s.net.rssi+' dBm)':'нема'} · час ${s.net.time?'ок':'нема'} · SD ${s.sd?'ок':'нема'} · хмара ${s.cloud.enabled?(s.cloud.code?('HTTP '+s.cloud.code):'…')+', в черзі '+s.cloud.pending+' Б':'вимкн.'}`;
  let h='<tr><th></th><th>гаряча</th><th>холодна</th></tr>';
  for(let i=0;i<5;i++)h+=`<tr><td>т.${i+1}</td><td class="n">${f(s.hot[i],1)}</td><td class="n">${f(s.cold[i],1)}</td></tr>`;

@@ -44,6 +44,7 @@ bool gSdOk = false;
 static Snapshot gSnap;
 static ExpMeta gMeta;
 static bool expActive = false;
+static uint32_t expStartMs = 0, expElapsedS = 0;   // секундомір експерименту
 static double eDcKwh = 0;
 static uint32_t pzemBaseWh = 0, pzemLastWh = 0; static bool pzemBaseSet = false;
 static uint32_t lastFlushS = 0;
@@ -112,6 +113,7 @@ String appStartExperiment(const ExpMeta& metaIn) {
   mtFeed.reset(); mtDist.reset(); mtConc.reset();
   agg.reset(); eDcKwh = 0; pzemBaseSet = false; lastFlushS = millis() / 1000;
   expActive = true;
+  expStartMs = millis(); expElapsedS = 0;
   ctrl.start();
   xSemaphoreGive(gMux);
 
@@ -143,7 +145,7 @@ void appSetSetpoints(float hot, float cold, float feedGpm, float feedPct) {
 
 // ---------- Control-задача (1 с): датчики -> регулятор -> виконавці -> агрегація ----------
 static void fillRecord(LogRecord& r, State st, Fault fl, const Metrics& m, float eHeater, float eTot) {
-  r.uptimeS = millis() / 1000; r.epoch = epochNow(); r.state = st; r.fault = fl;
+  r.uptimeS = millis() / 1000; r.expElapsedS = expElapsedS; r.epoch = epochNow(); r.state = st; r.fault = fl;
   for (int i = 0; i < NCH; ++i) { r.avg[i] = agg.avg(i); r.mn[i] = agg.min(i); r.mx[i] = agg.max(i); }
   r.m = m; r.eHeater = eHeater; r.eDc = (float)eDcKwh; r.eTot = eTot;
   r.refill = mtFeed.events() + mtDist.events() + mtConc.events();
@@ -199,6 +201,7 @@ static void taskControl(void*) {
     Metrics m = computeMetrics(mtFeed.total(), mtDist.total(), mtConc.total(), eTot);
 
     if (expActive) {
+      expElapsedS = (now - expStartMs) / 1000;
       mtFeed.update(kgFeed); mtDist.update(kgDist); mtConc.update(kgConc);
       double pdc = 0; for (float p : {pFeed, pCool, pFan, pBoard}) if (!std::isnan(p)) pdc += p;
       eDcKwh += pdc * dt / 3.6e6;
@@ -230,7 +233,7 @@ static void taskControl(void*) {
     s.heaterDuty = o.heaterDuty; s.feedPct = o.feedPumpPct; s.coolPct = o.coolPumpPct; s.fanPct = o.fanPct;
     s.hotMean = o.hotMean; s.coldMean = o.coldMean; s.m = m; s.eHeater = eHeater; s.eDc = (float)eDcKwh; s.eTot = eTot;
     s.refillEvents = mtFeed.events() + mtDist.events() + mtConc.events();
-    s.expActive = expActive; strlcpy(s.expId, gMeta.id, sizeof s.expId);
+    s.expActive = expActive; s.expElapsedS = expElapsedS; strlcpy(s.expId, gMeta.id, sizeof s.expId);
     s.levelOk = in.levelOk; s.fuseOk = in.fuseOk;
     s.spHot = ctrl.setpoints().hotC; s.spCold = ctrl.setpoints().coldC;
     s.spFeedGpm = ctrl.setpoints().feedGPerMin; s.spFeedPct = ctrl.setpoints().feedDutyManualPct;

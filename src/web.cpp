@@ -50,7 +50,7 @@ static void handleStatus() {
   s += "\"m\":{"; jf(s, "feedUsed", z.m.feedUsed); jf(s, "dist", z.m.dist); jf(s, "conc", z.m.conc); jf(s, "evap", z.m.evapFraction, 4);
   jf(s, "cf", z.m.cf); jf(s, "bal", z.m.massBalance); jf(s, "spec", z.m.specificEnergy, 4); s += "\"_\":0},";
   s += "\"refills\":" + String(z.refillEvents) + ",";
-  s += "\"exp\":{\"active\":" + String(z.expActive ? "true" : "false") + ",\"id\":\"" + z.expId + "\"},";
+  s += "\"exp\":{\"active\":" + String(z.expActive ? "true" : "false") + ",\"elapsed\":" + String((unsigned long)z.expElapsedS) + ",\"id\":\"" + z.expId + "\"},";
   s += "\"level\":" + String(z.levelOk ? "true" : "false") + ",\"fuse\":" + String(z.fuseOk ? "true" : "false") + ",";
   s += "\"sd\":" + String(gSdOk ? "true" : "false") + ",";
   s += "\"sp\":{"; jf(s, "hot", z.spHot, 1); jf(s, "cold", z.spCold, 1); jf(s, "feed", z.spFeedGpm, 1); jf(s, "feedPct", z.spFeedPct, 1); s += "\"_\":0},";

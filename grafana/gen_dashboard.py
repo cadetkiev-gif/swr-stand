@@ -46,14 +46,16 @@ def last(m): return 'last_over_time(%s{%s}[$__range])' % (m, SEL)
 panels = []
 y = 0
 panels.append(row("Стан", y)); y += 1
-panels.append(stat("Стан стенда", 0, y, 4, 4, 'max by () (swr_state{%s})' % SEL, desc="0=idle 1=run 2=cooldown 3=fault",
+panels.append(stat("Стан стенда", 0, y, 3, 4, 'max by () (swr_state{%s})' % SEL, desc="0=idle 1=run 2=cooldown 3=fault",
     thresholds=[{"color": "text", "value": None}, {"color": "green", "value": 1}, {"color": "orange", "value": 2}, {"color": "red", "value": 3}]))
 panels[-1]["fieldConfig"]["defaults"]["mappings"] = [{"type": "value", "options": {
     "0": {"text": "IDLE"}, "1": {"text": "RUN"}, "2": {"text": "COOLDOWN"}, "3": {"text": "FAULT"}}}]
-panels.append(stat("Код аварії", 4, y, 3, 4, 'max by () (swr_fault{%s})' % SEL, desc="0 = немає. 1 перегрів гарячої, 2 перегрів холодної, 3/4 втрата датчика, 5 рівень, 6 термопредохранитель, 7 watchdog, 8 runaway",
+panels.append(stat("Код аварії", 3, y, 2, 4, 'max by () (swr_fault{%s})' % SEL, desc="0 = немає. 1 перегрів гарячої, 2 перегрів холодної, 3/4 втрата датчика, 5 рівень, 6 термопредохранитель, 7 watchdog, 8 runaway",
     thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}]))
-panels.append(stat("Гаряча плита (середня)", 7, y, 4, 4, 'avg({__name__=~"swr_t_hot[1-5]", %s})' % SEL, unit="celsius", decimals=1))
-panels.append(stat("Холодна плита (середня)", 11, y, 4, 4, 'avg({__name__=~"swr_t_cold[1-5]", %s})' % SEL, unit="celsius", decimals=1))
+panels.append(stat("Час експерименту", 5, y, 4, 4, 'max by () (swr_elapsed_s{%s})' % SEL, unit="dthms",
+    desc="Секундомір: час від старту експерименту (RUN + COOLDOWN), чч:мм:сс. Для кількох обраних експериментів показано найбільше значення."))
+panels.append(stat("Гаряча плита (середня)", 9, y, 3, 4, 'avg({__name__=~"swr_t_hot[1-5]", %s})' % SEL, unit="celsius", decimals=1))
+panels.append(stat("Холодна плита (середня)", 12, y, 3, 4, 'avg({__name__=~"swr_t_cold[1-5]", %s})' % SEL, unit="celsius", decimals=1))
 panels.append(stat("Коеф. концентрування", 15, y, 3, 4, 'max by () (swr_cf{%s})' % SEL, unit="suffix:×", decimals=2))
 panels.append(stat("Випарено", 18, y, 3, 4, 'max by () (swr_evap_frac{%s})' % SEL, unit="percentunit", decimals=1))
 panels.append(stat("Питома енергія", 21, y, 3, 4, 'max by () (swr_spec_kwh_per_kg{%s})' % SEL, unit="suffix: кВт·год/кг", decimals=2))

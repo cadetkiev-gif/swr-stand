@@ -44,6 +44,7 @@ struct Snapshot {
   float eHeater = NAN, eDc = 0, eTot = 0;
   int refillEvents = 0;
   bool expActive = false;
+  uint32_t expElapsedS = 0;     // секундомір експерименту, с (зупиняється після завершення)
   char expId[32] = "";
   bool levelOk = false, fuseOk = false;
   float spHot = 0, spCold = 0, spFeedGpm = 0, spFeedPct = -1;
@@ -52,6 +53,7 @@ struct Snapshot {
 // ---------- Запис для логера (15 с) ----------
 struct LogRecord {
   uint32_t uptimeS = 0;
+  uint32_t expElapsedS = 0;               // час від старту експерименту, с
   int64_t epoch = 0;                      // 0 = час невідомий
   swr::State state = swr::State::Idle;
   swr::Fault fault = swr::Fault::None;
