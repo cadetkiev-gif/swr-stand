@@ -1,5 +1,5 @@
 #pragma once
-// Общие типы и объявления приложения (прошивка ESP32).
+// Спільні типи й оголошення застосунку (прошивка ESP32).
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
