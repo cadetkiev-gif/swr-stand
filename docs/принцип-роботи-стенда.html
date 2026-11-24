@@ -1,0 +1,224 @@
+<title>Принцип роботи стенда</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one big cross-section diagram, a clickable explanation panel under it, then a small mass-balance calculator */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17211e; --muted:#5d6b66; --line:#d3dbd7;
+  --hot:#d9482f; --cold:#2a7fc1; --warm:#e8913a; --water:#4aa3d8; --brine:#c9a24a;
+  --plate:#8e9a96; --accent:#0b7a6b; --accent-fg:#fff;
+  --sans:'Manrope',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1513; --panel:#16201d; --fg:#e4efe9; --muted:#8fa49b; --line:#2a3832;
+  --hot:#f06a50; --cold:#58a8e6; --warm:#f0a456; --water:#5eb4e6; --brine:#d8b45c;
+  --plate:#9db0a9; --accent:#35c2a8; --accent-fg:#06201b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1513; --panel:#16201d; --fg:#e4efe9; --muted:#8fa49b; --line:#2a3832;
+  --hot:#f06a50; --cold:#58a8e6; --warm:#f0a456; --water:#5eb4e6; --brine:#d8b45c;
+  --plate:#9db0a9; --accent:#35c2a8; --accent-fg:#06201b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.6;
+ padding-block:28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:18px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0;max-width:66ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.diagram{overflow-x:auto}
+svg{display:block;width:100%;min-width:640px;height:auto}
+svg text{font-family:var(--sans);fill:var(--fg)}
+svg .sm{font-size:11px;fill:var(--muted)}
+svg .mono{font-family:var(--mono);font-size:11px}
+.hit{cursor:pointer}
+.hit:hover .hl,.hit:focus-visible .hl,.hit.on .hl{stroke:var(--accent);stroke-width:2.5}
+.hit:focus-visible{outline:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:99px;padding:5px 12px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#info p{margin:6px 0;max-width:70ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.steps li{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}
+.steps b{display:block;margin-bottom:2px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;align-items:center}
+.calc label{display:flex;justify-content:space-between;font-size:14px}
+.calc input[type=range]{width:100%;accent-color:var(--accent)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.res div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.res b{display:block;font-family:var(--mono);font-size:20px;font-variant-numeric:tabular-nums}
+.res span{font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.bar{height:26px;border-radius:6px;overflow:hidden;display:flex;margin-top:8px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;transition:width .2s}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+@media(prefers-reduced-motion:reduce){svg animate,svg animateTransform{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Як працює стенд</h1>
+    <p class="lead">Стенд опріснює й концентрує воду: підігріває її, випарює, а пару знову конденсує. Нижче перетин касети збоку. Натисніть на будь-яку частину, щоб прочитати, що вона робить.</p>
+  </header>
+
+  <section class="card">
+    <h2>Ідея в одному реченні</h2>
+    <p style="margin:0;max-width:72ch">Вода стікає тонкою плівкою по гарячій стінці й частково випаровується, пара перелітає через повітряний проміжок 5 мм на холоднішу стінку, конденсується там у чисту воду (дистилят), а що не випарувалося, стікає вниз як концентрат.</p>
+  </section>
+
+  <section class="card diagram" aria-label="Схема стенда">
+    <svg id="sch" viewBox="0 0 900 520" role="img" aria-label="Перетин вертикальної касети з шістьма камерами, нагрівачем зліва і охолодженням справа"></svg>
+    <div class="legend">
+      <span style="--c:var(--brine)">подача / концентрат</span>
+      <span style="--c:var(--water)">дистилят</span>
+      <span style="--c:var(--warm)">пара</span>
+      <span style="--c:var(--hot)">тепло</span>
+      <span style="--c:var(--cold)">охолодження</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" id="tabs" role="group" aria-label="Частини стенда"></div>
+    <div id="info" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Що відбувається по порядку</h2>
+    <ol class="steps">
+      <li><b>1. Подача</b>Насос піднімає воду з бака (стоїть на вагах) і виливає її зверху на касету.</li>
+      <li><b>2. Нагрів</b>Нагрівач до 1 кВт гріє першу плиту до 98 °C. Тепло йде на неї випромінюванням.</li>
+      <li><b>3. Випаровування</b>Вода стікає по фользі з капілярним матеріалом на гарячій стороні плити й частково перетворюється на пару.</li>
+      <li><b>4. Конденсація</b>Пара проходить 5 мм повітря й осідає на сусідній плиті. Віддане тепло гріє наступну камеру.</li>
+      <li><b>5. Охолодження</b>Остання плита тримається при 25–35 °C: її охолоджує рідина з радіатором і вентилятором.</li>
+      <li><b>6. Збір</b>Дистилят і концентрат стікають у дві ємності на вагах. За масами рахується, скільки випарувалось.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Що вимірює стенд: приклад із цифрами</h2>
+    <div class="calc">
+      <div>
+        <label for="feed"><span>Подано води</span><b id="feedv">10 кг</b></label>
+        <input id="feed" type="range" min="2" max="30" step="1" value="10">
+        <label for="frac" style="margin-top:10px"><span>Випарувалось</span><b id="fracv">80 %</b></label>
+        <input id="frac" type="range" min="50" max="95" step="1" value="80">
+      </div>
+      <div>
+        <div class="res">
+          <div><b id="dist">8.0</b><span>дистилят, кг</span></div>
+          <div><b id="conc">2.0</b><span>концентрат, кг</span></div>
+          <div><b id="cf">5.0</b><span>CF (у скільки разів сіль зконцентрована)</span></div>
+        </div>
+        <div class="bar" aria-hidden="true"><i id="bd" style="background:var(--water)"></i><i id="bc" style="background:var(--brine)"></i></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:10px">Мета експериментів: знайти витрату води, за якої випаровується 75–90 % подачі, тобто CF = 4–10. Для цього є ваги дистиляту й концентрату (і, за рекомендацією, подачі).</p>
+  </section>
+
+  <p class="note">Схема спрощена й показує загальний принцип. Внутрішня будова касети (як саме тепло переходить між камерами) описана в листі замовника коротко, тому деталі варто підтвердити в нього (питання в файлі питань).</p>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('sch');
+const N=7, X0=190, DX=75, PW=10, Y0=120, Y1=370;           // plates
+const px=i=>X0+i*DX;
+const temps=[98,88,77,66,56,45,32];
+let h='';
+const E=(t,a,c='')=>`<${t} ${a}>${c}</${t}>`;
+// defs
+h+=`<defs><linearGradient id="tg" x1="0" x2="1">${temps.map((t,i)=>`<stop offset="${i/(N-1)}" stop-color="${i<3?'var(--hot)':i<5?'var(--warm)':'var(--cold)'}" stop-opacity=".16"/>`).join('')}</linearGradient></defs>`;
+// background gradient between plates
+h+=`<rect x="${px(0)}" y="${Y0}" width="${px(N-1)+PW-px(0)}" height="${Y1-Y0}" fill="url(#tg)"/>`;
+// heater
+h+=`<g class="hit" data-id="heater" tabindex="0" role="button" aria-label="Нагрівач"><rect class="hl" x="60" y="${Y0+10}" width="40" height="${Y1-Y0-20}" rx="6" fill="var(--hot)" opacity=".85" stroke="transparent"/>
+<text x="80" y="${Y0+130}" text-anchor="middle" font-size="12" fill="#fff" style="fill:#fff" transform="rotate(-90 80 ${Y0+130})">нагрівач до 1 кВт</text></g>`;
+for(let k=0;k<4;k++){const y=Y0+40+k*50;h+=`<path d="M106 ${y} h50" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 5" fill="none"><animate attributeName="stroke-dashoffset" from="9" to="0" dur="0.8s" repeatCount="indefinite"/></path><path d="M150 ${y-4} l8 4 l-8 4" fill="none" stroke="var(--hot)" stroke-width="2"/>`}
+h+=`<text class="sm" x="132" y="${Y0-4}" text-anchor="middle">тепло</text><text class="sm" x="132" y="${Y0+8}" text-anchor="middle">випромінюванням</text>`;
+// plates
+for(let i=0;i<N;i++){
+  const hot=i===0, cold=i===N-1;
+  h+=`<g class="hit" data-id="${hot?'hotplate':cold?'coldplate':'plate'}" tabindex="0" role="button" aria-label="Плита ${i+1}"><rect class="hl" x="${px(i)}" y="${Y0}" width="${PW}" height="${Y1-Y0}" rx="2" fill="var(--plate)" stroke="transparent"/></g>`;
+  h+=`<text class="mono" x="${px(i)+PW/2}" y="${Y1+16}" text-anchor="middle" style="fill:${i<3?'var(--hot)':i<5?'var(--warm)':'var(--cold)'}">${temps[i]}°</text>`;
+  // wet wick on right side (not on last plate)
+  if(i<N-1) h+=`<g class="hit" data-id="wick" tabindex="0" role="button" aria-label="Мокра фольга"><rect class="hl" x="${px(i)+PW}" y="${Y0}" width="5" height="${Y1-Y0}" fill="var(--brine)" opacity=".9" stroke="transparent"/></g>`;
+  // condensate film on left side (not hot plate)
+  if(i>0) h+=`<rect x="${px(i)-4}" y="${Y0}" width="4" height="${Y1-Y0}" fill="var(--water)" opacity=".85"/>`;
+}
+// droplets running down wick / condensate
+for(let i=0;i<N;i++){
+  if(i<N-1) for(let k=0;k<3;k++) h+=`<circle cx="${px(i)+PW+2.5}" r="2" fill="var(--brine)"><animate attributeName="cy" from="${Y0}" to="${Y1}" dur="3.2s" begin="${-k*1.07-i*.3}s" repeatCount="indefinite"/></circle>`;
+  if(i>0) for(let k=0;k<2;k++) h+=`<circle cx="${px(i)-2}" r="2" fill="var(--water)"><animate attributeName="cy" from="${Y0}" to="${Y1}" dur="2.6s" begin="${-k*1.3-i*.2}s" repeatCount="indefinite"/></circle>`;
+}
+// vapour across each gap
+for(let i=0;i<N-1;i++){
+  const xa=px(i)+PW+6, xb=px(i+1)-6;
+  h+=`<g class="hit" data-id="gap" tabindex="0" role="button" aria-label="Камера ${i+1}"><rect class="hl" x="${xa}" y="${Y0}" width="${xb-xa}" height="${Y1-Y0}" fill="transparent" stroke="transparent"/></g>`;
+  for(let k=0;k<5;k++){const y=Y0+30+k*(Y1-Y0-50)/4+((i*13+k*7)%20);
+    h+=`<circle cy="${y}" r="2.6" fill="var(--warm)" opacity=".85"><animate attributeName="cx" from="${xa}" to="${xb}" dur="1.8s" begin="${-(k*.37+i*.2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.9;.9;0" dur="1.8s" begin="${-(k*.37+i*.2)}s" repeatCount="indefinite"/></circle>`}
+  h+=`<text class="sm" x="${(xa+xb)/2}" y="${Y0-8}" text-anchor="middle">камера ${i+1}</text>`;
+}
+// top: tank, pump, distributor
+h+=`<g class="hit" data-id="feed" tabindex="0" role="button" aria-label="Бак подачі"><rect class="hl" x="30" y="16" width="90" height="56" rx="6" fill="var(--brine)" opacity=".35" stroke="var(--line)"/><text x="75" y="40" text-anchor="middle" font-size="12">бак подачі</text><text class="sm" x="75" y="58" text-anchor="middle">5 л</text></g>`;
+h+=`<g class="hit" data-id="pump" tabindex="0" role="button" aria-label="Насос подачі"><circle class="hl" cx="170" cy="44" r="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><text x="170" y="48" text-anchor="middle" font-size="12">Н</text></g>`;
+h+=`<path d="M120 44 H152 M188 44 H${px(0)+PW+2.5} V${Y0-26}" fill="none" stroke="var(--brine)" stroke-width="4"/>`;
+h+=`<path d="M${px(0)+PW+2.5} ${Y0-26} H${px(N-2)+PW+2.5}" fill="none" stroke="var(--brine)" stroke-width="4"/>`;
+for(let i=0;i<N-1;i++) h+=`<path d="M${px(i)+PW+2.5} ${Y0-26} V${Y0}" stroke="var(--brine)" stroke-width="3" fill="none"/>`;
+h+=`<text class="sm" x="${px(3)}" y="${Y0-34}" text-anchor="middle">вода подається зверху на кожну плиту</text>`;
+// bottom: gutters and jars
+const by=Y1+30;
+h+=`<path d="M${px(0)+PW+2.5} ${Y1} V${by} H770" fill="none" stroke="var(--brine)" stroke-width="3" opacity=".0"/>`;
+h+=`<g class="hit" data-id="conc" tabindex="0" role="button" aria-label="Концентрат"><rect class="hl" x="${X0+10}" y="${by+24}" width="130" height="68" rx="6" fill="var(--brine)" opacity=".35" stroke="var(--line)"/><text x="${X0+75}" y="${by+54}" text-anchor="middle" font-size="12">концентрат</text><text class="sm" x="${X0+75}" y="${by+72}" text-anchor="middle">ємність на вагах</text></g>`;
+h+=`<g class="hit" data-id="dist" tabindex="0" role="button" aria-label="Дистилят"><rect class="hl" x="${X0+190}" y="${by+24}" width="130" height="68" rx="6" fill="var(--water)" opacity=".35" stroke="var(--line)"/><text x="${X0+255}" y="${by+54}" text-anchor="middle" font-size="12">дистилят</text><text class="sm" x="${X0+255}" y="${by+72}" text-anchor="middle">ємність на вагах</text></g>`;
+h+=`<path d="M${X0+75} ${Y1+24} V${by+22}" stroke="var(--brine)" stroke-width="3" fill="none"/><path d="M${X0+255} ${Y1+24} V${by+22}" stroke="var(--water)" stroke-width="3" fill="none"/>`;
+h+=`<rect x="${px(0)}" y="${Y1+4}" width="${px(N-1)+PW-px(0)}" height="8" fill="var(--panel)" stroke="var(--line)"/>`;
+// cooling on the right
+const cx=px(N-1)+PW+6;
+h+=`<g class="hit" data-id="cooling" tabindex="0" role="button" aria-label="Охолодження"><rect class="hl" x="${cx+16}" y="${Y0+10}" width="70" height="${Y1-Y0-20}" rx="6" fill="var(--cold)" opacity=".28" stroke="transparent"/>
+<path d="M${cx+30} ${Y0+30} v${Y1-Y0-60} M${cx+50} ${Y0+30} v${Y1-Y0-60} M${cx+70} ${Y0+30} v${Y1-Y0-60}" stroke="var(--cold)" stroke-width="3" fill="none" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" from="0" to="12" dur="1s" repeatCount="indefinite"/></path>
+<text x="${cx+51}" y="${Y0-6}" text-anchor="middle" font-size="12">радіатор</text></g>`;
+h+=`<g class="hit" data-id="fan" tabindex="0" role="button" aria-label="Вентилятор"><circle class="hl" cx="${cx+51}" cy="${Y1+50}" r="22" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><g transform="translate(${cx+51} ${Y1+50})"><path d="M0 -14 Q8 -4 0 0 Q-8 -4 0 -14 M14 0 Q4 8 0 0 Q4 -8 14 0 M0 14 Q-8 4 0 0 Q8 4 0 14 M-14 0 Q-4 -8 0 0 Q-4 8 -14 0" fill="var(--cold)"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.4s" repeatCount="indefinite"/></path></g><text class="sm" x="${cx+51}" y="${Y1+88}" text-anchor="middle">вентилятор</text></g>`;
+// sensors labels
+h+=`<g class="hit" data-id="sensors" tabindex="0" role="button" aria-label="Датчики"><rect class="hl" x="${X0-8}" y="${Y0-8}" width="${px(N-1)-X0+PW+16}" height="14" fill="transparent" stroke="transparent"/></g>`;
+for(let i=0;i<N;i+=1){ if(i===0||i===N-1) for(let k=0;k<5;k++) h+=`<circle cx="${px(i)+(i===0?-0:PW)}" cy="${Y0+25+k*50}" r="3.2" fill="#fff" stroke="var(--fg)" stroke-width="1.4"/>` }
+h+=`<text class="sm" x="${px(0)-4}" y="${Y1+34}" text-anchor="end">○ датчики T</text>`;
+svg.innerHTML=h;
+
+const INFO={
+ heater:['Нагрівач','Електричний нагрівач до 1 кВт. Керується контролером через твердотільне реле: воно вмикається й вимикається повільно (вікно 2 секунди), і так виходить потрібна середня потужність. Тепло передається на першу плиту випромінюванням, а не контактом.'],
+ hotplate:['Гаряча плита (98 °C)','Алюмінієва плита 4 мм. Саме її температуру тримає регулятор (ПІД) у межах 90–100 °C. Температуру вимірюють 5 датчиків pt100/pt1000, щоб бачити, чи прогрівається плита рівномірно.'],
+ wick:['Мокра фольга з капілярним матеріалом','На кожній плиті з одного боку лежить фольга 100 мкм із капілярним шаром. Вода розтікається по ній тонкою плівкою й випаровується швидко, бо плівка тонка, а поверхня велика. Що не випарувалось, стікає вниз і стає концентратом.'],
+ gap:['Камера (5 мм повітря)','Між плитами повітряний проміжок 5 мм. Пара з мокрої сторони однієї плити переходить на холоднішу сусідню плиту, бо там пара конденсується. Чим більший перепад температур, тим швидше йде процес. Камер 5 або 6, їх кількість є параметром досліду.'],
+ plate:['Проміжна плита','З одного боку на ній конденсується пара з попередньої камери й віддає тепло плиті. З іншого боку те саме тепло випарює наступну порцію води. Тому одне тепло використовується в кількох камерах підряд, і це економить енергію. Така схема типова для багатокамерних випарників; точну конструкцію касети підтвердить замовник.'],
+ coldplate:['Холодна плита (25–35 °C)','Остання плита. Її тримають холодною (25–55 °C), щоб на ній постійно конденсувалась пара. Температуру вимірює датчик pt100/pt1000, а регулює потужність охолодження.'],
+ cooling:['Охолодження','На холодній плиті встановлено радіатор, який обдуває вентилятор: тепло йде в кімнату. Охолодження повітрям не опустить плиту нижче температури в кімнаті. Під час помилки вентилятор вмикається на максимум (рекомендація).'],
+ fan:['Вентилятор','Обдуває радіатор. Це частина охолодження холодної плити; його споживання вимірюється окремо, бо входить у загальну енергію досліду.'],
+ feed:['Бак подачі','Ємність 5 л із вихідним розчином (NaCl 5 г/л). Під баком стоїть третій тензодатчик: він дає прямий вимір подачі й точний баланс мас разом із вагами дистиляту й концентрату.'],
+ pump:['Насос подачі','Піднімає воду з бака, пропускає через буферний бачок із ТЕНом (підігрів до 95 °C) і подає на касету зверху. Швидкість задає контролер сигналом 0–10 В через модуль виходів, без зворотного зв\'язку; витрату визначає калібрування. Ротаметр не використовується.'],
+ conc:['Концентрат','Вода, що не випарувалась, стікає вниз по мокрих плівках у ємність на тензодатчику. У ній сіль більш концентрована, ніж у подачі. Маса концентрату потрібна для розрахунку CF. Ємність спорожнюють вручну після кожного досліду.'],
+ dist:['Дистилят','Чиста вода з конденсації стікає по сухих боках плит у ємність на вагах. У ній стоїть датчик провідності: чим вона менша, тим чистіший дистилят.'],
+ sensors:['Датчики','11 датчиків температури pt100 (5 на гарячій плиті, 1 на холодній, на вході подачі, на виході дистиляту, на концентраті, навколишнє повітря, буферний бачок), маси подачі, дистиляту й концентрату, електроенергія за каналами, провідність дистиляту, рівень води у верхній ванні. Запис у лог кожні 15 секунд.']
+};
+const TABS=[['feed','Бак'],['pump','Насос'],['heater','Нагрівач'],['hotplate','Гаряча плита'],['wick','Фольга'],['gap','Камера'],['plate','Проміжна плита'],['coldplate','Холодна плита'],['cooling','Охолодження'],['dist','Дистилят'],['conc','Концентрат'],['sensors','Датчики']];
+const tabs=document.getElementById('tabs'), info=document.getElementById('info');
+tabs.innerHTML=TABS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
+function show(k){
+  const d=INFO[k]||INFO.gap;
+  info.innerHTML=`<h2>${d[0]}</h2><p>${d[1]}</p>`;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
+  svg.querySelectorAll('.hit').forEach(g=>g.classList.toggle('on',g.dataset.id===k));
+}
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)};
+svg.addEventListener('click',e=>{const g=e.target.closest('.hit');if(g)show(g.dataset.id)});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.hit');if(g){e.preventDefault();show(g.dataset.id)}}});
+show('gap');
+// calculator
+const f=document.getElementById('feed'),r=document.getElementById('frac');
+function calc(){
+  const F=+f.value, p=+r.value/100, D=F*p, C=F-D;
+  feedv.textContent=F+' кг'; fracv.textContent=r.value+' %';
+  dist.textContent=D.toFixed(1); conc.textContent=C.toFixed(1); cf.textContent=(F/C).toFixed(1);
+  bd.style.width=(p*100)+'%'; bc.style.width=((1-p)*100)+'%';
+}
+f.oninput=r.oninput=calc; calc();
+</script>
